@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- ============================================================
+  Live URL: https://datadaisy-project.vercel.app
+============================================================= -->
+
+<title>DataDaisy — Turn Excel Files into Free Online Dashboards</title>
+<meta name="description" content="Convert any Excel or CSV file into a free, interactive dashboard instantly. Auto-generated charts, no signup, no upload to a server — everything runs in your browser.">
+<meta name="keywords" content="excel to dashboard, csv to chart, free dashboard maker, excel chart generator, spreadsheet visualization, online dashboard tool, convert excel to graph">
+<link rel="canonical" href="https://datadaisy-project.vercel.app/">
+
+<!-- Open Graph (Facebook, LinkedIn, WhatsApp, Slack previews) -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="DataDaisy — Turn Excel Files into Free Online Dashboards">
+<meta property="og:description" content="Drop in any Excel or CSV file and DataDaisy auto-builds a dashboard — charts, totals, and trends — free, no signup, runs entirely in your browser.">
+<meta property="og:url" content="https://datadaisy-project.vercel.app/">
+<meta property="og:site_name" content="DataDaisy">
+
+<!-- Twitter / X card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="DataDaisy — Turn Excel Files into Free Online Dashboards">
+<meta name="twitter:description" content="Drop in any Excel or CSV file and DataDaisy auto-builds a dashboard instantly. Free, no signup, runs in your browser.">
+
+<!-- Structured data so Google understands what this tool does -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "DataDaisy",
+  "url": "https://datadaisy-project.vercel.app",
+  "description": "A free browser-based tool that converts Excel and CSV files into interactive dashboards with auto-generated charts. No signup, no server upload.",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Any (runs in web browser)",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+<style>
+:root{
+  --cream:#FFFBF0;
+  --ink:#2D2A26;
+  --ink-soft:#6B655C;
+  --marigold:#F4A300;
+  --marigold-dark:#D88E00;
+  --coral:#FF6B47;
+  --leaf:#4A7C59;
+  --leaf-soft:#E3EEE3;
+  --card:#FFFFFF;
+  --line:#EDE6D6;
+  --shadow: 0 2px 10px rgba(45,42,38,0.06), 0 1px 2px rgba(45,42,38,0.08);
+  --shadow-lg: 0 12px 32px rgba(45,42,38,0.10), 0 2px 6px rgba(45,42,38,0.06);
+  --radius: 16px;
+}
+
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0;
+  background:var(--cream);
+  color:var(--ink);
+  font-family:'Inter',system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,.display{
+  font-family:'Fredoka',sans-serif;
+  font-weight:600;
+  letter-spacing:-0.01em;
+}
+.mono{font-family:'JetBrains Mono',monospace;}
+a{color:inherit;}
+button{font-family:inherit;cursor:pointer;}
+
+/* ===== Layout shell ===== */
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px;}
+header.site{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:22px 24px;max-width:1180px;margin:0 auto;
+}
+.logo{display:flex;align-items:center;gap:10px;font-size:1.25rem;font-weight:700;}
+.logo svg{width:30px;height:30px;flex-shrink:0;}
+.logo-text{display:flex;flex-direction:column;line-height:1;}
+.logo-text .tag{font-family:'Inter';font-weight:500;font-size:0.62rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--ink-soft);margin-top:2px;}
+
+nav.site a{
+  text-decoration:none;font-weight:600;font-size:0.92rem;color:var(--ink-soft);
+  margin-left:28px;transition:color .15s;
+}
+nav.site a:hover{color:var(--ink);}
+
+/* ===== Hero ===== */
+.hero{
+  text-align:center;padding:36px 24px 8px;max-width:780px;margin:0 auto;
+}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:0.78rem;font-weight:600;color:var(--leaf);
+  background:var(--leaf-soft);padding:6px 14px;border-radius:99px;
+  margin-bottom:18px;
+}
+.eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--leaf);display:inline-block;}
+.hero h1{font-size:clamp(2.1rem,5vw,3.4rem);line-height:1.08;margin:0 0 14px;}
+.hero h1 .accent{color:var(--marigold-dark);}
+.hero p{font-size:1.08rem;color:var(--ink-soft);line-height:1.55;margin:0 auto 8px;max-width:560px;}
+
+/* ===== Daisy upload zone (the signature element) ===== */
+.daisy-stage{
+  display:flex;flex-direction:column;align-items:center;
+  padding:28px 24px 64px;
+}
+.daisy-upload{
+  position:relative;width:300px;height:300px;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;
+  margin-bottom:6px;
+}
+.petal{
+  position:absolute;width:108px;height:148px;
+  background:var(--marigold);
+  border-radius:50% 50% 50% 50% / 60% 60% 40% 40%;
+  top:50%;left:50%;
+  transform-origin:50% 100%;
+  transition:transform .45s cubic-bezier(.34,1.56,.64,1), background .25s, box-shadow .25s;
+  box-shadow:0 2px 6px rgba(45,42,38,0.10);
+}
+.petal:nth-child(1){transform:translate(-50%,-100%) rotate(0deg) scale(0.92);}
+.petal:nth-child(2){transform:translate(-50%,-100%) rotate(60deg) scale(0.92);}
+.petal:nth-child(3){transform:translate(-50%,-100%) rotate(120deg) scale(0.92);}
+.petal:nth-child(4){transform:translate(-50%,-100%) rotate(180deg) scale(0.92);}
+.petal:nth-child(5){transform:translate(-50%,-100%) rotate(240deg) scale(0.92);}
+.petal:nth-child(6){transform:translate(-50%,-100%) rotate(300deg) scale(0.92);}
+
+.daisy-upload.drag .petal{
+  background:var(--coral);
+}
+.daisy-upload.drag .petal:nth-child(1){transform:translate(-50%,-100%) rotate(0deg) scale(1.12) translateY(-14px);}
+.daisy-upload.drag .petal:nth-child(2){transform:translate(-50%,-100%) rotate(60deg) scale(1.12) translateY(-14px);}
+.daisy-upload.drag .petal:nth-child(3){transform:translate(-50%,-100%) rotate(120deg) scale(1.12) translateY(-14px);}
+.daisy-upload.drag .petal:nth-child(4){transform:translate(-50%,-100%) rotate(180deg) scale(1.12) translateY(-14px);}
+.daisy-upload.drag .petal:nth-child(5){transform:translate(-50%,-100%) rotate(240deg) scale(1.12) translateY(-14px);}
+.daisy-upload.drag .petal:nth-child(6){transform:translate(-50%,-100%) rotate(300deg) scale(1.12) translateY(-14px);}
+
+.daisy-center{
+  position:relative;z-index:2;
+  width:118px;height:118px;border-radius:50%;
+  background:var(--card);
+  display:flex;align-items:center;justify-content:center;
+  flex-direction:column;
+  box-shadow:inset 0 0 0 6px var(--cream), 0 4px 14px rgba(45,42,38,0.12);
+  text-align:center;
+}
+.daisy-center svg{width:30px;height:30px;color:var(--marigold-dark);margin-bottom:2px;}
+.daisy-center span{font-size:0.7rem;font-weight:700;color:var(--ink);}
+.daisy-upload.drag .daisy-center{box-shadow:inset 0 0 0 6px var(--cream), 0 0 0 4px var(--coral);}
+
+.upload-hint{font-size:0.95rem;color:var(--ink-soft);margin-top:4px;}
+.upload-hint b{color:var(--ink);}
+#file-input{display:none;}
+.file-types{font-size:0.78rem;color:var(--ink-soft);margin-top:4px;opacity:0.8;}
+
+/* ===== Sample data link ===== */
+.sample-link{
+  margin-top:14px;font-size:0.88rem;font-weight:600;color:var(--marigold-dark);
+  background:none;border:none;text-decoration:underline;text-decoration-color:rgba(216,142,0,0.35);
+  padding:0;
+}
+
+/* ===== Trust strip ===== */
+.trust{
+  display:flex;justify-content:center;gap:36px;flex-wrap:wrap;
+  padding:0 24px 56px;color:var(--ink-soft);font-size:0.85rem;font-weight:500;
+}
+.trust span{display:flex;align-items:center;gap:7px;}
+.trust svg{width:16px;height:16px;color:var(--leaf);flex-shrink:0;}
+
+/* ===== App view (after upload) ===== */
+#app-view{display:none;}
+.app-shell{
+  max-width:1180px;margin:0 auto;padding:24px;
+}
+.app-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:22px;flex-wrap:wrap;gap:12px;
+}
+.app-title-row{display:flex;align-items:center;gap:12px;}
+.app-title-row input{
+  font-family:'Fredoka';font-size:1.5rem;font-weight:600;
+  border:none;background:none;color:var(--ink);
+  border-bottom:2px solid transparent;padding:2px 4px;
+  max-width:380px;
+}
+.app-title-row input:hover, .app-title-row input:focus{border-bottom:2px solid var(--marigold);outline:none;}
+.sheet-pill{
+  font-size:0.78rem;font-weight:600;color:var(--leaf);background:var(--leaf-soft);
+  padding:5px 12px;border-radius:99px;
+}
+.app-actions{display:flex;gap:10px;}
+
+.btn{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:10px 18px;border-radius:10px;font-weight:600;font-size:0.88rem;
+  border:1.5px solid var(--line);background:var(--card);color:var(--ink);
+  transition:all .15s;
+}
+.btn:hover{border-color:var(--ink-soft);transform:translateY(-1px);box-shadow:var(--shadow);}
+.btn svg{width:16px;height:16px;}
+.btn.primary{background:var(--marigold);border-color:var(--marigold);color:var(--ink);}
+.btn.primary:hover{background:var(--marigold-dark);border-color:var(--marigold-dark);color:#fff;}
+.btn.ghost{border-color:transparent;color:var(--ink-soft);}
+.btn.ghost:hover{background:var(--leaf-soft);border-color:transparent;color:var(--leaf);}
+.btn.small{padding:7px 13px;font-size:0.8rem;}
+
+/* KPI row */
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:22px;}
+.kpi-card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px 20px;box-shadow:var(--shadow);
+}
+.kpi-card .label{font-size:0.76rem;font-weight:600;color:var(--ink-soft);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;}
+.kpi-card .value{font-family:'JetBrains Mono';font-size:1.55rem;font-weight:500;color:var(--ink);}
+.kpi-card .value.coral{color:var(--coral);}
+.kpi-card .value.leaf{color:var(--leaf);}
+
+/* Toolbar for adding charts */
+.toolbar{
+  display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap;
+  background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;
+}
+.toolbar label{font-size:0.82rem;font-weight:600;color:var(--ink-soft);}
+.toolbar select{
+  font-family:'Inter';font-size:0.86rem;font-weight:500;color:var(--ink);
+  border:1.5px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--cream);
+}
+
+/* Chart grid */
+.chart-grid{
+  display:grid;grid-template-columns:repeat(2,1fr);gap:18px;
+}
+@media(max-width:760px){.chart-grid{grid-template-columns:1fr;}}
+.chart-card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px 20px 14px;box-shadow:var(--shadow);position:relative;
+}
+.chart-card.wide{grid-column:1 / -1;}
+.chart-card-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;gap:10px;}
+.chart-card-head h3{font-size:1rem;margin:0;font-weight:600;}
+.chart-card-head .sub{font-size:0.76rem;color:var(--ink-soft);margin-top:2px;}
+.chart-card-actions{display:flex;gap:4px;flex-shrink:0;}
+.icon-btn{
+  width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--cream);
+  display:flex;align-items:center;justify-content:center;color:var(--ink-soft);
+}
+.icon-btn:hover{color:var(--coral);border-color:var(--coral);}
+.icon-btn svg{width:15px;height:15px;}
+.chart-canvas-wrap{position:relative;height:260px;}
+
+.data-table-wrap{max-height:300px;overflow:auto;border-top:1px solid var(--line);margin-top:4px;}
+table.data-table{width:100%;border-collapse:collapse;font-family:'JetBrains Mono';font-size:0.78rem;}
+table.data-table th{
+  position:sticky;top:0;background:var(--cream);text-align:left;padding:8px 10px;
+  font-weight:600;color:var(--ink-soft);border-bottom:1.5px solid var(--line);white-space:nowrap;
+}
+table.data-table td{padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap;color:var(--ink);}
+table.data-table tr:hover td{background:var(--leaf-soft);}
+
+/* Empty / error states */
+.state-msg{
+  text-align:center;padding:50px 20px;color:var(--ink-soft);
+}
+.state-msg svg{width:42px;height:42px;color:var(--marigold);margin-bottom:12px;}
+.state-msg h3{margin:0 0 6px;color:var(--ink);}
+.error-box{
+  background:#FFF1ED;border:1.5px solid var(--coral);color:#A8351E;
+  border-radius:12px;padding:14px 18px;font-size:0.88rem;font-weight:500;
+  display:none;margin-bottom:18px;
+}
+
+/* Ad slot placeholders */
+.ad-slot{
+  border:1.5px dashed var(--line);border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--ink-soft);font-size:0.78rem;font-weight:600;letter-spacing:0.03em;
+  text-transform:uppercase;background:rgba(244,163,0,0.04);
+}
+.ad-slot.banner{height:90px;margin:28px 0;}
+.ad-slot.inline{height:120px;margin:18px 0;grid-column:1 / -1;}
+
+footer{
+  text-align:center;padding:36px 24px 50px;color:var(--ink-soft);font-size:0.82rem;
+}
+footer a{font-weight:600;color:var(--marigold-dark);text-decoration:none;}
+
+.visually-hidden{position:absolute;left:-9999px;}
+:focus-visible{outline:2.5px solid var(--coral);outline-offset:2px;border-radius:4px;}
+
+@media (prefers-reduced-motion: reduce){
+  .petal, .daisy-upload .petal{transition:none;}
+}
+
+@media(max-width:600px){
+  .daisy-upload{width:240px;height:240px;}
+  .petal{width:88px;height:120px;}
+  .daisy-center{width:96px;height:96px;}
+}
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="logo">
+    <svg viewBox="0 0 32 32" fill="none">
+      <circle cx="16" cy="16" r="5" fill="#F4A300"/>
+      <g fill="#FF6B47">
+        <ellipse cx="16" cy="6" rx="4" ry="6"/>
+        <ellipse cx="16" cy="26" rx="4" ry="6"/>
+        <ellipse cx="6" cy="16" rx="6" ry="4"/>
+        <ellipse cx="26" cy="16" rx="6" ry="4"/>
+      </g>
+      <circle cx="16" cy="16" r="4" fill="#F4A300"/>
+    </svg>
+    <div class="logo-text">
+      DataDaisy
+      <span class="tag">Sheets to dashboards</span>
+    </div>
+  </div>
+  <nav class="site">
+    <a href="#how">How it works</a>
+    <a href="#privacy">Privacy</a>
+  </nav>
+</header>
+
+<!-- ===================== LANDING / UPLOAD VIEW ===================== -->
+<div id="landing-view">
+  <section class="hero">
+    <div class="eyebrow"><span class="dot"></span> Free · No signup · Runs in your browser</div>
+    <h1>Your spreadsheet, <span class="accent">in bloom.</span></h1>
+    <p>Drop in any Excel file and DataDaisy auto-builds a dashboard — charts, totals, and trends — that you can customize and share in seconds.</p>
+  </section>
+
+  <div class="daisy-stage">
+    <div class="daisy-upload" id="drop-zone" tabindex="0" role="button" aria-label="Upload an Excel file">
+      <div class="petal"></div>
+      <div class="petal"></div>
+      <div class="petal"></div>
+      <div class="petal"></div>
+      <div class="petal"></div>
+      <div class="petal"></div>
+      <div class="daisy-center">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M12 4l-4 4M12 4l4 4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Drop file</span>
+      </div>
+    </div>
+    <input type="file" id="file-input" accept=".xlsx,.xls,.csv">
+    <p class="upload-hint">Drag a file here, or <b>click to browse</b></p>
+    <p class="file-types">.xlsx · .xls · .csv — up to 10MB</p>
+    <button class="sample-link" id="sample-btn">Or try it with sample sales data →</button>
+  </div>
+
+  <div class="trust">
+    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-4z"/></svg> Files never leave your device</span>
+    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg> Dashboard in under 5 seconds</span>
+    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12l5 5L20 7"/></svg> No account needed</span>
+  </div>
+
+  <div class="wrap">
+    <div class="ad-slot banner" id="ad-banner-top">Ad space</div>
+  </div>
+
+  <section id="how" class="wrap" style="padding:20px 24px 50px;max-width:880px;">
+    <h2 style="text-align:center;margin-bottom:28px;">How it blooms</h2>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:22px;text-align:center;">
+      <div>
+        <h3 style="color:var(--marigold-dark);margin-bottom:6px;">Upload</h3>
+        <p style="color:var(--ink-soft);font-size:0.92rem;line-height:1.5;">Drop any Excel or CSV file. DataDaisy reads it instantly, right in your browser.</p>
+      </div>
+      <div>
+        <h3 style="color:var(--coral);margin-bottom:6px;">Bloom</h3>
+        <p style="color:var(--ink-soft);font-size:0.92rem;line-height:1.5;">Charts are suggested automatically based on what's in your columns — numbers, dates, categories.</p>
+      </div>
+      <div>
+        <h3 style="color:var(--leaf);margin-bottom:6px;">Customize</h3>
+        <p style="color:var(--ink-soft);font-size:0.92rem;line-height:1.5;">Swap chart types, rename your dashboard, remove what you don't need, then export as an image.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy" class="wrap" style="padding:0 24px 50px;max-width:680px;">
+    <h2 style="text-align:center;margin-bottom:14px;font-size:1.3rem;">Your data stays yours</h2>
+    <p style="color:var(--ink-soft);text-align:center;font-size:0.92rem;line-height:1.6;">DataDaisy parses your file entirely on your own device using your browser. Nothing is uploaded to a server, so we never see your data, and it disappears the moment you close the tab.</p>
+  </section>
+</div>
+
+<!-- ===================== DASHBOARD APP VIEW ===================== -->
+<div id="app-view">
+  <div class="app-shell">
+
+    <div class="error-box" id="error-box"></div>
+
+    <div class="app-header">
+      <div class="app-title-row">
+        <input type="text" id="dashboard-title" value="My Dashboard" aria-label="Dashboard title">
+        <span class="sheet-pill" id="sheet-pill">0 rows</span>
+      </div>
+      <div class="app-actions">
+        <button class="btn ghost" id="new-file-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v16m8-8H4" stroke-linecap="round"/></svg>
+          New file
+        </button>
+        <button class="btn" id="export-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Export as image
+        </button>
+        <button class="btn primary" id="add-chart-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+          Add chart
+        </button>
+      </div>
+    </div>
+
+    <div class="kpi-row" id="kpi-row"></div>
+
+    <div class="toolbar" id="add-chart-toolbar" style="display:none;">
+      <label>Chart type</label>
+      <select id="new-chart-type">
+        <option value="bar">Bar</option>
+        <option value="line">Line</option>
+        <option value="pie">Pie</option>
+        <option value="doughnut">Doughnut</option>
+      </select>
+      <label>Category (X)</label>
+      <select id="new-chart-x"></select>
+      <label>Value (Y)</label>
+      <select id="new-chart-y"></select>
+      <button class="btn primary small" id="confirm-add-chart">Add to dashboard</button>
+      <button class="btn ghost small" id="cancel-add-chart">Cancel</button>
+    </div>
+
+    <div class="chart-grid" id="chart-grid"></div>
+
+    <div class="chart-card wide" style="margin-top:18px;">
+      <div class="chart-card-head">
+        <div>
+          <h3>Raw data</h3>
+          <div class="sub" id="table-sub">Preview of your sheet</div>
+        </div>
+      </div>
+      <div class="data-table-wrap" id="table-wrap"></div>
+    </div>
+
+    <div class="ad-slot banner" style="margin-top:28px;" id="ad-banner-dash">Ad space</div>
+  </div>
+</div>
+
+<footer>
+  Made with 🌼 by you, powered by <a href="#" id="footer-name">DataDaisy</a> — your file never leaves this browser tab.
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- State ----------
+  let rows = [];        // array of objects
+  let columns = [];     // column names
+  let colTypes = {};     // colName -> 'number' | 'date' | 'text'
+  let charts = [];       // {id, type, x, y, instance}
+  let chartCounter = 0;
+
+  // ---------- Elements ----------
+  const landingView = document.getElementById('landing-view');
+  const appView = document.getElementById('app-view');
+  const dropZone = document.getElementById('drop-zone');
+  const fileInput = document.getElementById('file-input');
+  const sampleBtn = document.getElementById('sample-btn');
+  const errorBox = document.getElementById('error-box');
+  const kpiRow = document.getElementById('kpi-row');
+  const chartGrid = document.getElementById('chart-grid');
+  const sheetPill = document.getElementById('sheet-pill');
+  const dashboardTitle = document.getElementById('dashboard-title');
+  const tableWrap = document.getElementById('table-wrap');
+  const tableSub = document.getElementById('table-sub');
+  const newFileBtn = document.getElementById('new-file-btn');
+  const exportBtn = document.getElementById('export-btn');
+  const addChartBtn = document.getElementById('add-chart-btn');
+  const addChartToolbar = document.getElementById('add-chart-toolbar');
+  const newChartType = document.getElementById('new-chart-type');
+  const newChartX = document.getElementById('new-chart-x');
+  const newChartY = document.getElementById('new-chart-y');
+  const confirmAddChart = document.getElementById('confirm-add-chart');
+  const cancelAddChart = document.getElementById('cancel-add-chart');
+
+  const PALETTE = ['#F4A300','#FF6B47','#4A7C59','#3D7EA6','#B5559E','#D88E00'];
+
+  // ---------- Drag & drop ----------
+  ['dragenter','dragover'].forEach(evt=>{
+    dropZone.addEventListener(evt, e=>{
+      e.preventDefault(); dropZone.classList.add('drag');
+    });
+  });
+  ['dragleave','drop'].forEach(evt=>{
+    dropZone.addEventListener(evt, e=>{
+      e.preventDefault(); dropZone.classList.remove('drag');
+    });
+  });
+  dropZone.addEventListener('drop', e=>{
+    const file = e.dataTransfer.files[0];
+    if(file) handleFile(file);
+  });
+  dropZone.addEventListener('click', ()=> fileInput.click());
+  dropZone.addEventListener('keydown', e=>{
+    if(e.key==='Enter' || e.key===' '){ e.preventDefault(); fileInput.click(); }
+  });
+  fileInput.addEventListener('change', e=>{
+    if(e.target.files[0]) handleFile(e.target.files[0]);
+  });
+
+  sampleBtn.addEventListener('click', ()=>{
+    const sample = generateSampleData();
+    loadDataset(sample.columns, sample.rows, "Sample Sales Data");
+  });
+
+  // ---------- File handling ----------
+  function handleFile(file){
+    hideError();
+    if(file.size > 10*1024*1024){
+      showError("That file's a bit big for now — please use something under 10MB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = function(e){
+      try{
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data, {type:'array', cellDates:true});
+        const sheetName = wb.SheetNames[0];
+        const sheet = wb.Sheets[sheetName];
+        const json = XLSX.utils.sheet_to_json(sheet, {defval:null, raw:true});
+        if(!json.length){
+          showError("This sheet looks empty — try a file that has at least one row of data.");
+          return;
+        }
+        const cols = Object.keys(json[0]);
+        loadDataset(cols, json, file.name.replace(/\.(xlsx|xls|csv)$/i,''));
+      }catch(err){
+        console.error(err);
+        showError("Couldn't read that file. Make sure it's a valid Excel or CSV file.");
+      }
+    };
+    reader.onerror = function(){
+      showError("Something went wrong reading that file. Mind trying again?");
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function showError(msg){
+    errorBox.textContent = msg;
+    errorBox.style.display = 'block';
+  }
+  function hideError(){
+    errorBox.style.display = 'none';
+  }
+
+  // ---------- Sample data ----------
+  function generateSampleData(){
+    const regions = ['North','South','East','West'];
+    const products = ['Widget A','Widget B','Widget C','Widget D'];
+    const rows = [];
+    let date = new Date(2025,0,1);
+    for(let i=0;i<60;i++){
+      rows.push({
+        Date: new Date(date.getFullYear(), date.getMonth(), 1 + (i%28)),
+        Region: regions[i % regions.length],
+        Product: products[(i*2) % products.length],
+        Units: Math.round(20 + Math.random()*180),
+        Revenue: Math.round((20 + Math.random()*180) * (15 + Math.random()*40)),
+      });
+    }
+    return {columns:['Date','Region','Product','Units','Revenue'], rows};
+  }
+
+  // ---------- Load dataset into app ----------
+  function loadDataset(cols, dataRows, suggestedTitle){
+    columns = cols;
+    rows = dataRows;
+    detectColumnTypes();
+
+    dashboardTitle.value = suggestedTitle || "My Dashboard";
+    sheetPill.textContent = rows.length.toLocaleString() + ' rows · ' + columns.length + ' columns';
+
+    landingView.style.display = 'none';
+    appView.style.display = 'block';
+
+    buildKPIs();
+    charts = [];
+    chartGrid.innerHTML = '';
+    autoSuggestCharts();
+    populateChartFormSelects();
+    renderTable();
+    window.scrollTo({top:0, behavior:'instant'});
+  }
+
+  function detectColumnTypes(){
+    colTypes = {};
+    columns.forEach(col=>{
+      let numCount=0, dateCount=0, total=0;
+      for(let i=0;i<Math.min(rows.length,50);i++){
+        const v = rows[i][col];
+        if(v===null || v===undefined || v==='') continue;
+        total++;
+        if(v instanceof Date) dateCount++;
+        else if(typeof v === 'number') numCount++;
+        else if(typeof v === 'string' && !isNaN(parseFloat(v)) && isFinite(v)) numCount++;
+      }
+      if(total===0){ colTypes[col]='text'; return; }
+      if(dateCount/total > 0.6) colTypes[col]='date';
+      else if(numCount/total > 0.6) colTypes[col]='number';
+      else colTypes[col]='text';
+    });
+  }
+
+  function getNumericColumns(){ return columns.filter(c=>colTypes[c]==='number'); }
+  function getCategoricalColumns(){ return columns.filter(c=>colTypes[c]==='text' || colTypes[c]==='date'); }
+
+  // ---------- KPIs ----------
+  function buildKPIs(){
+    kpiRow.innerHTML = '';
+    const numCols = getNumericColumns();
+
+    const kpis = [];
+    kpis.push({label:'Total rows', value: rows.length.toLocaleString(), cls:''});
+
+    numCols.slice(0,3).forEach((col,i)=>{
+      const sum = rows.reduce((acc,r)=>acc + (toNumber(r[col])||0), 0);
+      const cls = i===0 ? 'coral' : (i===1 ? 'leaf' : '');
+      kpis.push({label:'Total ' + col, value: formatNumber(sum), cls});
+    });
+
+    if(numCols.length===0){
+      kpis.push({label:'Columns detected', value: columns.length, cls:'leaf'});
+    }
+
+    kpis.forEach(k=>{
+      const div = document.createElement('div');
+      div.className = 'kpi-card';
+      div.innerHTML = `<div class="label">${escapeHtml(k.label)}</div><div class="value ${k.cls}">${k.value}</div>`;
+      kpiRow.appendChild(div);
+    });
+  }
+
+  function toNumber(v){
+    if(typeof v==='number') return v;
+    if(typeof v==='string'){ const f = parseFloat(v); return isNaN(f)?0:f; }
+    return 0;
+  }
+  function formatNumber(n){
+    if(Math.abs(n) >= 1000000) return (n/1000000).toFixed(1)+'M';
+    if(Math.abs(n) >= 1000) return (n/1000).toFixed(1)+'K';
+    return Math.round(n*100)/100 + '';
+  }
+
+  // ---------- Auto chart suggestion ----------
+  function autoSuggestCharts(){
+    const numCols = getNumericColumns();
+    const catCols = getCategoricalColumns();
+
+    if(catCols.length && numCols.length){
+      addChart('bar', catCols[0], numCols[0]);
+    }
+    if(numCols.length>1 && catCols.length){
+      addChart('line', catCols[0], numCols[1]);
+    } else if(numCols.length && catCols.length>1){
+      addChart('pie', catCols[1], numCols[0]);
+    } else if(numCols.length && catCols.length){
+      addChart('pie', catCols[0], numCols[0]);
+    }
+    if(chartGrid.children.length === 0 && numCols.length){
+      // fallback: no categorical column, chart by row index
+      addChart('line', null, numCols[0]);
+    }
+  }
+
+  function aggregate(xCol, yCol){
+    if(!xCol){
+      // index-based
+      const labels = rows.map((_,i)=>'#'+(i+1));
+      const values = rows.map(r=>toNumber(r[yCol]));
+      return {labels, values};
+    }
+    const isDateCol = colTypes[xCol] === 'date';
+    const map = new Map();
+    const sortKeys = new Map(); // display label -> timestamp, used only for date columns
+    rows.forEach(r=>{
+      let raw = r[xCol];
+      let key;
+      if(raw instanceof Date){
+        key = raw.toLocaleDateString();
+        if(!sortKeys.has(key)) sortKeys.set(key, raw.getTime());
+      } else {
+        key = (raw===null||raw===undefined||raw==='') ? '(blank)' : String(raw);
+      }
+      const val = toNumber(r[yCol]);
+      map.set(key, (map.get(key)||0) + val);
+    });
+    let entries = Array.from(map.entries());
+    if(isDateCol){
+      entries.sort((a,b)=> sortKeys.get(a[0]) - sortKeys.get(b[0]));
+      if(entries.length > 24) entries = entries.slice(entries.length - 24);
+    } else {
+      entries.sort((a,b)=>b[1]-a[1]);
+      if(entries.length > 12) entries = entries.slice(0,12);
+    }
+    return {labels: entries.map(e=>e[0]), values: entries.map(e=>e[1])};
+  }
+
+  function addChart(type, xCol, yCol){
+    if(!yCol) return;
+    const id = 'chart_' + (chartCounter++);
+    const card = document.createElement('div');
+    card.className = 'chart-card';
+    card.dataset.id = id;
+    const subtitle = xCol ? `${yCol} by ${xCol}` : `${yCol} across rows`;
+    card.innerHTML = `
+      <div class="chart-card-head">
+        <div>
+          <h3>${escapeHtml(prettyType(type))} — ${escapeHtml(yCol)}</h3>
+          <div class="sub">${escapeHtml(subtitle)}</div>
+        </div>
+        <div class="chart-card-actions">
+          <button class="icon-btn remove-chart" title="Remove chart" aria-label="Remove chart">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="chart-canvas-wrap"><canvas></canvas></div>
+    `;
+    chartGrid.appendChild(card);
+
+    card.querySelector('.remove-chart').addEventListener('click', ()=>{
+      const entry = charts.find(c=>c.id===id);
+      if(entry && entry.instance) entry.instance.destroy();
+      charts = charts.filter(c=>c.id!==id);
+      card.remove();
+    });
+
+    const {labels, values} = aggregate(xCol, yCol);
+    const ctx = card.querySelector('canvas').getContext('2d');
+    const instance = renderChart(ctx, type, labels, values, yCol);
+    charts.push({id, type, x:xCol, y:yCol, instance});
+  }
+
+  function renderChart(ctx, type, labels, values, label){
+    const isPie = (type==='pie' || type==='doughnut');
+    return new Chart(ctx, {
+      type: type,
+      data: {
+        labels: labels,
+        datasets: [{
+          label: label,
+          data: values,
+          backgroundColor: isPie ? PALETTE : PALETTE[0],
+          borderColor: isPie ? '#FFFBF0' : PALETTE[0],
+          borderWidth: isPie ? 2 : 0,
+          borderRadius: type==='bar' ? 6 : 0,
+          tension: type==='line' ? 0.35 : 0,
+          fill: type==='line' ? false : undefined,
+          pointBackgroundColor: PALETTE[1],
+          pointRadius: type==='line' ? 3 : 0,
+        }]
+      },
+      options: {
+        responsive:true, maintainAspectRatio:false,
+        plugins:{
+          legend:{ display:isPie, position:'bottom', labels:{font:{family:'Inter', size:11}} },
+          tooltip:{ titleFont:{family:'Inter'}, bodyFont:{family:'JetBrains Mono'} }
+        },
+        scales: isPie ? {} : {
+          x:{ grid:{display:false}, ticks:{font:{family:'Inter', size:10}, maxRotation:45} },
+          y:{ grid:{color:'#EDE6D6'}, ticks:{font:{family:'JetBrains Mono', size:10}} }
+        }
+      }
+    });
+  }
+
+  function prettyType(t){
+    return {bar:'Bar chart', line:'Line chart', pie:'Pie chart', doughnut:'Doughnut chart'}[t] || t;
+  }
+
+  // ---------- Add chart UI ----------
+  function populateChartFormSelects(){
+    newChartX.innerHTML = '<option value="">(row index)</option>' + columns.map(c=>`<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join('');
+    newChartY.innerHTML = getNumericColumns().map(c=>`<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join('');
+    if(getNumericColumns().length===0){
+      newChartY.innerHTML = columns.map(c=>`<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join('');
+    }
+  }
+
+  addChartBtn.addEventListener('click', ()=>{
+    addChartToolbar.style.display = addChartToolbar.style.display==='none' ? 'flex' : 'none';
+  });
+  cancelAddChart.addEventListener('click', ()=>{ addChartToolbar.style.display='none'; });
+  confirmAddChart.addEventListener('click', ()=>{
+    const type = newChartType.value;
+    const x = newChartX.value || null;
+    const y = newChartY.value;
+    addChart(type, x, y);
+    addChartToolbar.style.display = 'none';
+  });
+
+  // ---------- Table ----------
+  function renderTable(){
+    const previewRows = rows.slice(0, 100);
+    tableSub.textContent = `Showing ${previewRows.length.toLocaleString()} of ${rows.length.toLocaleString()} rows`;
+    let html = '<table class="data-table"><thead><tr>';
+    columns.forEach(c=> html += `<th>${escapeHtml(c)}</th>`);
+    html += '</tr></thead><tbody>';
+    previewRows.forEach(r=>{
+      html += '<tr>';
+      columns.forEach(c=>{
+        let v = r[c];
+        if(v instanceof Date) v = v.toLocaleDateString();
+        html += `<td>${escapeHtml(v===null||v===undefined ? '' : String(v))}</td>`;
+      });
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    tableWrap.innerHTML = html;
+  }
+
+  // ---------- Top actions ----------
+  newFileBtn.addEventListener('click', ()=>{
+    if(!confirm('Start over with a new file? Your current dashboard will be cleared.')) return;
+    charts.forEach(c=>{ if(c.instance) c.instance.destroy(); });
+    charts = [];
+    chartGrid.innerHTML = '';
+    appView.style.display = 'none';
+    landingView.style.display = 'block';
+    fileInput.value = '';
+    hideError();
+  });
+
+  exportBtn.addEventListener('click', async ()=>{
+    try{
+      const target = document.querySelector('.app-shell');
+      // Simple export fallback: use browser print-to-image isn't trivial without html2canvas,
+      // so we offer a clean print view instead.
+      window.print();
+    }catch(err){
+      console.error(err);
+    }
+  });
+
+  // ---------- Util ----------
+  function escapeHtml(str){
+    return String(str).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+  function escapeAttr(str){ return escapeHtml(str); }
+
+})();
+</script>
+
+</body>
+</html>
